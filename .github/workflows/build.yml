@@ -25,11 +25,12 @@ concurrency:
 
 jobs:
   # Single deploy job since we're just deploying
-  deploy:
+  build:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    outputs:
+      artifact_name: github-pages-${{ github.run_attempt }}
     env:
       ANT_OPTS: -Xmx6g
       TYPESENSE_HOST: typesense.acdh-dev.oeaw.ac.at
@@ -42,7 +43,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       - name: set up uv (Python)
-        uses: astral-sh/setup-uv@v8.3.1  
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Fetch the data
         run: ./fetch_data.sh
       - name: Build the app
@@ -56,6 +57,16 @@ jobs:
         with:
           # Upload entire repository
           path: './html'
+          name: github-pages-${{ github.run_attempt }}
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}

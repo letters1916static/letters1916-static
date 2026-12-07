@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+  schedule:
+  - cron: "02 02 * * *"
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
@@ -22,6 +24,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Single deploy job since we're just deploying
   build:
     environment:
       name: github-pages
@@ -40,7 +43,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       - name: set up uv (Python)
-        uses: astral-sh/setup-uv@v10.4.0  
+        uses: astral-sh/setup-uv@v10.4.2
       - name: Fetch the data
         run: ./fetch_data.sh
       - name: Build the app
@@ -55,7 +58,6 @@ jobs:
           # Upload entire repository
           path: './html'
           name: github-pages-${{ github.run_attempt }}
-
   deploy:
     needs: build
     environment:
